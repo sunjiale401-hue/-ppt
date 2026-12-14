@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>兴趣向量实验 · 被计算的兴趣</title>
+<style>
+*{box-sizing:border-box}body{--b:#173ff0;--ink:#101932;--muted:#51627e;--line:#dce4f0;background:#fff;color:var(--ink);margin:0;font:16px/1.55 "Microsoft YaHei","PingFang SC",sans-serif}main,header{width:min(1240px,93%);margin:auto}header,.row,nav,.tools,.stats,.tab{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:70px;color:var(--b);font-weight:bold;border-bottom:1px solid var(--line)}.brand:before{content:"";display:inline-block;background:#fa710c;width:10px;height:10px;border-radius:50%;margin-right:12px;box-shadow:-4px -7px 0 -3px var(--b),6px -6px 0 -3px var(--b),7px 4px 0 -3px var(--b)}button,select{cursor:pointer;border:1px solid var(--line);font:inherit;color:inherit;background:white;padding:7px 14px;border-radius:7px;transition:background .15s}button:hover,select:hover{background:#eff4ff;border-color:#9aafff}button:focus-visible,canvas:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #89aaff;outline-offset:3px}button[aria-pressed=true]{background:var(--b);color:white;border-color:var(--b)}h1{font-size:clamp(30px,3.2vw,45px);letter-spacing:-1px;line-height:1.3;margin:25px 0 7px}p{margin:0;color:var(--muted)}nav{justify-content:flex-start;flex-wrap:wrap;margin:20px 0}nav button{font-weight:bold}section{display:grid;grid-template-columns:minmax(310px,32%) 1fr;gap:32px;margin-bottom:20px}aside{padding:8px 0}h2{font-size:20px;margin:0}.tab{margin:15px 0}.tab button{flex:1;padding:8px 3px;font-weight:700;font-size:16px}.tab button[aria-pressed=true]{color:var(--accent);background:var(--wash);border-color:var(--accent)}.num{font:600 26px/1.45 Consolas,monospace;color:var(--accent)}label{display:block}output{font:bold 21px Consolas,monospace;color:var(--accent)}input[type=range]{width:100%;margin:4px 0 12px;height:22px;cursor:pointer;accent-color:var(--accent)}.tools{justify-content:flex-start;flex-wrap:wrap}.tools button,header button{font-size:14px}.stats{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}.stats span{display:block;color:var(--muted);font-size:14px}.stats b{font-size:23px;font-variant-numeric:tabular-nums}figure{position:relative;margin:0;border-radius:14px;background:linear-gradient(140deg,#f7faff,#edf4fe);min-width:0;display:flex;flex-direction:column}.toolbar{padding:13px 17px;flex-wrap:wrap}.toolbar button{padding:5px 11px;font-size:15px}.check{font-size:14px;color:var(--muted);cursor:pointer}.check input{accent-color:var(--b);vertical-align:middle}.stage{position:relative;flex:1;min-height:345px}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}figcaption{text-align:center;font-size:14px;color:var(--muted);padding:10px}.legend{display:flex;justify-content:center;gap:8px 18px;flex-wrap:wrap;font:600 15px Consolas,monospace}.legend span:before{content:"";display:inline-block;background:currentColor;width:9px;height:9px;border-radius:50%;margin-right:6px}.readout{display:grid;grid-template-columns:1fr 1.15fr;gap:24px;align-items:center;padding:20px 0;border-top:1px solid var(--line)}#angles{display:flex;gap:10px;flex-wrap:wrap}#angles div{flex:1;white-space:nowrap}#angles b{display:block;font-size:23px}#angles span{font-size:14px;color:var(--muted)}#verdict{font-size:17px;font-weight:600;color:var(--b)}details{border-top:1px solid var(--line);padding:16px 0 30px;color:var(--muted)}summary{cursor:pointer;color:var(--ink);font-weight:bold}details p{margin-top:10px}#scaleNote{font-size:14px;margin-bottom:8px}#math{font-family:Consolas,"Microsoft YaHei",sans-serif;overflow-wrap:anywhere}button:disabled{opacity:.45;cursor:default}
+@media(max-width:850px){section{gap:16px;grid-template-columns:285px 1fr}.legend{font-size:13px}.toolbar{padding:10px}.stage{min-height:310px}.readout{grid-template-columns:1fr}nav button{font-size:15px}}
+@media(max-width:720px){section{display:flex;flex-direction:column;gap:10px}figure{order:-1}.stage{min-height:clamp(240px,65vw,320px)}header{font-size:14px;height:55px}h1{margin-top:17px}nav{margin:12px 0;gap:5px}nav button{padding:8px;font-size:14px}.toolbar{gap:4px}.toolbar button{padding:4px 9px}figcaption{font-size:12px}.legend{gap:6px}aside{padding:0}.tab{margin:8px 0}.readout{gap:12px}#angles b{font-size:20px}body{font-size:15px}}
+</style>
+</head>
+<body>
+<header><span class="brand">被计算的兴趣　/　实验 02</span><button id="reset">重新开始</button></header>
+<main>
+<h1 id="title">谁的兴趣和 A 更接近？</h1>
+<p id="lead">先比较 A、B、C 的方向，再改变一项分数，看看夹角如何变化。</p>
+<nav aria-label="实验场景"><button data-mode="0">比较三个人</button><button data-mode="1">同方向，分数差三倍</button><button data-mode="2">自由实验</button></nav>
+<section>
+<aside>
+<div class="row"><h2 id="edit">调整自评分</h2><span id="tuple" class="num"></span></div>
+<div class="tab" id="tabs"></div>
+<div id="ranges"></div>
+<label><span class="row">整体缩放 <output id="factor"></output></span><input id="scale" type="range" min="0.5" max="3" step="0.1" value="1"></label>
+<p id="scaleNote">缩放只改变箭头长度，原始分数不变。</p>
+<div class="tools"><button id="random">随机打分</button><button id="restore">恢复本组</button><button id="add">添加对比用户</button></div>
+<div class="stats"><div><span>当前分量之和</span><b id="sum"></b></div><div><span>向量模长</span><b id="len"></b></div><div><span>与谁最接近</span><b id="near"></b></div></div>
+</aside>
+<figure>
+<div class="row toolbar"><label class="check"><input id="projection" type="checkbox" checked> 显示投影</label><div class="tools"><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="camera">视角复位</button></div></div>
+<div class="stage"><canvas tabindex="0" aria-label="三维兴趣向量。用方向键旋转，加减键缩放，Home 键复位。"></canvas></div>
+<div class="legend" id="legend"></div>
+<figcaption>拖动旋转 · 滚轮或双指缩放 · 方向键也可旋转</figcaption>
+</figure>
+</section>
+<div class="readout"><div id="angles"></div><div id="verdict" aria-live="polite"></div></div>
+<details><summary>查看计算过程</summary><p id="math"></p><p>每组数字按篮球、游戏、美食排列。模长是三个分量平方和的平方根。两个非零向量的点积除以模长之积，得到夹角余弦。夹角越小，说明三类兴趣的比例越接近。这里只比较方向，不推断真实平台的推荐结果。</p><p>图中是三维向量在屏幕上的投影。旋转视角只改变画面，夹角始终用三维坐标计算。零向量没有方向，因此不计算它与其他向量的夹角。</p></details>
+</main>
+<script>
+'use strict';
+const $=x=>document.getElementById(x),colors=['#d45405','#163ff0','#425874'],cats=['篮球','游戏','美食'],sets=[[[9,6,4],[8,5,3],[2,9,1]],[[9,6,3],[3,2,1]],[[6,4,8]]],names=[['A','B','C'],['甲','乙'],['我','对比者']],canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+let mode=0,selected=0,users=[],vectors=[],az,el,zoom,frame=0;
+const fmt=x=>String(+x.toFixed(2)),norm=v=>Math.hypot(...v),dot=(v,w)=>v.reduce((s,x,i)=>s+x*w[i],0),name=i=>names[mode][i],tuple=v=>'('+v.map(fmt).join(', ')+')';
+function angle(v,w){let d=norm(v)*norm(w);if(!d)return null;let co=dot(v,w)/d;return co>1-1e-13?0:Math.acos(Math.min(1,co))*180/Math.PI}
+const degrees=x=>x===null?'无方向':x.toFixed(1)+'°';
+function create(v){return {v:[...v],k:1}}
+function resetCamera(){az=.48;el=.40;zoom=1;redraw()}
+function start(m){mode=m;users=sets[m].map(create);selected=0;resetCamera();
+$('title').textContent=['谁的兴趣和 A 更接近？','分数相差三倍，偏好也差三倍吗？','你的兴趣向量指向哪里？'][m];
+$('lead').textContent=['先比较 A、B、C 的方向，再改变一项分数，看看夹角如何变化。','把乙的向量放大到 3 倍，观察两支箭头什么时候重合。再单独改变一个分量。','设定你自己的三项兴趣分数，添加一名对比者，看看你们的兴趣方向有多接近。'][m];
+document.querySelectorAll('[data-mode]').forEach((b,i)=>b.setAttribute('aria-pressed',i===m));
+$('edit').textContent=m===1?'调整累计分':'调整自评分';$('add').hidden=m!==2;select(m===1?1:0)}
+function select(i){selected=i;let u=users[i];document.documentElement.style.setProperty('--accent',colors[i]);document.documentElement.style.setProperty('--wash',colors[i]+'0d');
+$('tabs').innerHTML=users.map((x,j)=>'<button aria-pressed="'+(j===i)+'" data-user="'+j+'">'+name(j)+'</button>').join('');
+$('ranges').innerHTML=cats.map((c,j)=>'<label><span class="row">'+c+'<output id="v'+j+'"></output></span><input type="range" min="0" max="10" value="'+u.v[j]+'" data-axis="'+j+'"></label>').join('');
+$('scale').value=u.k;$('add').textContent=users.length===1?'添加对比用户':'移除对比用户';update()}
+function update(){let u=users[selected];vectors=users.map(x=>x.v.map(q=>q*x.k));let v=vectors[selected];
+u.v.forEach((q,i)=>$('v'+i).textContent=q);$('factor').textContent=fmt(u.k)+' ×';$('tuple').textContent=tuple(v);$('sum').textContent=fmt(v.reduce((a,b)=>a+b));$('len').textContent=norm(v).toFixed(2);
+$('legend').innerHTML=vectors.map((w,i)=>'<span style="color:'+colors[i]+'">'+name(i)+' '+tuple(w)+'</span>').join('');
+let pairs=[];vectors.forEach((a,i)=>vectors.forEach((b,j)=>{if(i<j)pairs.push([i,j,angle(a,b)])}));
+$('angles').innerHTML=pairs.map(([i,j,x])=>'<div><span>'+name(i)+' 与 '+name(j)+' 的夹角</span><b>'+degrees(x)+'</b></div>').join('')||'添加对比用户后，可查看两人的夹角。';
+let others=vectors.map((w,i)=>({i,a:angle(v,w)})).filter(t=>t.i!==selected&&t.a!==null).sort((a,b)=>a.a-b.a),first=others[0],closest=others.filter(x=>Math.abs(x.a-first.a)<1e-7).map(t=>name(t.i)).join('、');
+$('near').textContent=closest||'—';
+let message='只调节整体缩放，观察向量的长度和方向。';
+if(!norm(v))message='三项都是 0，箭头停在原点。提高任意一项分数，再比较方向。';
+else if(first){let w=vectors[first.i],ratio=norm(v)/norm(w);
+message=first.a===0?(Math.abs(ratio-1)<1e-8?'两支箭头完全重合。试着只改变篮球分数，观察夹角。':'方向相同，夹角为 0°。较长向量的模长是较短向量的 '+fmt(Math.max(ratio,1/ratio))+' 倍，三项比例相同。'):name(selected)+' 与 '+closest+' 的兴趣方向最接近，夹角为 '+degrees(first.a)+'。试着只改变游戏分数。';
+}else if(users.length>1)message='对比向量为零，暂时无法比较方向。';
+$('verdict').textContent=message;
+$('math').textContent=name(selected)+' 的模长 = √('+v.map(x=>fmt(x)+'²').join(' + ')+') ≈ '+norm(v).toFixed(2)+'。'+(first?'与 '+name(first.i)+' 的点积为 '+fmt(dot(v,vectors[first.i]))+'，夹角余弦约为 '+(dot(v,vectors[first.i])/norm(v)/norm(vectors[first.i])).toFixed(4)+'。':'');redraw()}
+document.querySelectorAll('[data-mode]').forEach((b,i)=>b.onclick=()=>start(i));
+$('tabs').onclick=e=>{if(e.target.dataset.user!==undefined)select(+e.target.dataset.user)};
+$('ranges').oninput=e=>{users[selected].v[+e.target.dataset.axis]=+e.target.value;update()};
+$('scale').oninput=e=>{users[selected].k=+e.target.value;update()};
+$('random').onclick=()=>{users[selected]=create(cats.map(()=>Math.floor(Math.random()*11)));select(selected)};
+$('restore').onclick=()=>{users[selected]=create(sets[mode][selected]||[3,8,4]);select(selected)};
+$('add').onclick=()=>{if(users.length===1)users.push(create([3,8,4]));else users.pop();select(users.length-1)};
+$('reset').onclick=()=>{$('projection').checked=true;start(0)};
+</script>
+<script>
+function redraw(){if(!frame)frame=requestAnimationFrame(draw)}
+function draw(){
+frame=0;
+const W=canvas.clientWidth,H=canvas.clientHeight,d=Math.min(3,devicePixelRatio||1);
+canvas.width=W*d;canvas.height=H*d;ctx.scale(d,d);
+const sa=Math.sin(az),ca=Math.cos(az),se=Math.sin(el),ce=Math.cos(el);
+const proj=([x,y,z])=>[x*ca-y*sa,(x*sa+y*ca)*se-z*ce];
+const span=Math.max(10,...vectors.flat()),step=span>20?5:span>10?3:2,N=Math.ceil(span/step)*step;
+const axis=[[N*1.08,0,0],[0,N*1.08,0],[0,0,N*1.08]],corners=[[0,0,0],[N,N,0],...axis,...vectors].map(proj),xs=corners.map(v=>v[0]),ys=corners.map(v=>v[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+const unit=Math.min((W-96)/(x1-x0),(H-62)/(y1-y0))*zoom;
+const P=v=>{let [x,y]=proj(v);return [W/2+unit*(x-(x0+x1)/2),H/2+unit*(y-(y0+y1)/2)]},O=P([0,0,0]);
+function line(a,b,col,width=1,dash=[],arrow=0){ctx.beginPath();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=width;ctx.setLineDash(dash);let t=Math.atan2(b[1]-a[1],b[0]-a[0]),u=Math.cos(t),v=Math.sin(t);ctx.moveTo(...a);ctx.lineTo(b[0]-arrow*u*.72,b[1]-arrow*v*.72);ctx.stroke();ctx.setLineDash([]);if(arrow){ctx.beginPath();ctx.moveTo(...b);for(let k of [-1,1])ctx.lineTo(b[0]-arrow*(u+k*v*.42),b[1]-arrow*(v-k*u*.42));ctx.fill()}}
+let labels=[];
+function label([x,y],str,col,dx,dy,size=15){ctx.font='bold '+size+'px "Microsoft YaHei", sans-serif';let w=ctx.measureText(str).width/2+3;
+let a,b;for(const [i,j] of [[dx,dy],[dx,-dy],[-dx,dy],[0,-24],[0,26],[30,0],[-30,0],[0,45]]){a=Math.max(w,Math.min(W-w,x+i));b=Math.max(12,Math.min(H-12,y+j));if(!labels.some(l=>Math.abs(l[0]-a)<w+l[2]&&Math.abs(l[1]-b)<20))break}
+labels.push([a,b,w]);ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle='#f5f9ff';ctx.strokeText(str,a,b);ctx.fillStyle=col;ctx.fillText(str,a,b)}
+for(let n=step;n<=N;n+=step){line(P([n,0,0]),P([n,N,0]),'#c9d9f1');line(P([0,n,0]),P([N,n,0]),'#c9d9f1')}
+axis.forEach(a=>line(O,P(a),'#64799b',1.6,[],9));
+if($('projection').checked){let [x,y,z]=vectors[selected],foot=P([x,y,0]);for(let v of [[x,0,0],[0,y,0],[x,y,z]])line(P(v),foot,colors[selected]+'aa',1.6,[4,4])}
+let order=vectors.map((v,i)=>i).sort((a,b)=>norm(vectors[b])-norm(vectors[a])||Number(a===selected)-Number(b===selected));
+for(let i of order){let p=P(vectors[i]);if(Math.hypot(p[0]-O[0],p[1]-O[1])>1)line(O,p,colors[i],i===selected?4:3,[],Math.min(15,Math.hypot(p[0]-O[0],p[1]-O[1])*.5))}
+ctx.fillStyle='#263f66';ctx.beginPath();ctx.arc(...O,3.5,0,2*Math.PI);ctx.fill();
+axis.forEach((a,i)=>{let p=P(a);label(p,cats[i],'#405575',i===2?0:(p[0]>O[0]?21:-21),i===2?-16:11,W<450?13:15)});
+vectors.forEach((v,i)=>{let p=P(v);label(p,name(i),colors[i],p[0]>O[0]?13:-13,i===1?15:-15,17)});
+label(O,'0','#5b6e90',-12,-12,12);
+}
+function rotate(x,y){az+=x;el=Math.max(-1.36,Math.min(1.36,el+y));redraw()}
+function magnify(r){zoom=Math.max(.5,Math.min(2.8,zoom*r));redraw()}
+$('camera').onclick=resetCamera;$('plus').onclick=()=>magnify(1.12);$('minus').onclick=()=>magnify(1/1.12);$('projection').onchange=redraw;
+let fingers=new Map(),distance=()=>{let [a,b]=fingers.values();return Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))};
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY])};
+canvas.onpointermove=e=>{if(!fingers.has(e.pointerId))return;let p=fingers.get(e.pointerId),old=fingers.size===2?distance():0;fingers.set(e.pointerId,[e.clientX,e.clientY]);if(old)magnify(distance()/old);else rotate((e.clientX-p[0])*.008,(e.clientY-p[1])*.007)};
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>fingers.delete(e.pointerId);
+canvas.addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.001))},{passive:false});
+canvas.onkeydown=e=>{let actions={ArrowLeft:()=>rotate(-.1,0),ArrowRight:()=>rotate(.1,0),ArrowUp:()=>rotate(0,-.08),ArrowDown:()=>rotate(0,.08),'+':()=>magnify(1.1),'=':()=>magnify(1.1),'-':()=>magnify(.9),Home:resetCamera};if(actions[e.key]){e.preventDefault();actions[e.key]()}};
+new ResizeObserver(redraw).observe(canvas);start(0);
+</script></body></html>
